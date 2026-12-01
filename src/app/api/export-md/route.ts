@@ -9,8 +9,21 @@ export async function POST(req: NextRequest) {
   const { content, filename } = await req.json();
 
   // Use /tmp instead of /public for vercel
-  const dir = path.join(isDev ? "public" : "/tmp", "exports");
-  const filePath = path.join(dir, filename);
+  const dir = path.resolve(isDev ? "public" : "/tmp", "exports");
+  if (typeof filename !== "string" || filename.length === 0) {
+    return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
+  }
+
+  const filePath = path.resolve(dir, filename);
+  const relativePath = path.relative(dir, filePath);
+  if (
+    relativePath === "" ||
+    relativePath === ".." ||
+    relativePath.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relativePath)
+  ) {
+    return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
+  }
 
   // Ensure all parent directories exist
   await mkdir(path.dirname(filePath), { recursive: true });
